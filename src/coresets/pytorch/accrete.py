@@ -8,13 +8,12 @@ from ._internal import bisect_voronoi, voronoi_step
 
 
 # returns int64 indices over the concatenation of anchor and candidates
-# candidate_order is unused here and kept for api symmetry
 def accrete(
     X_anchor: Tensor,
     X_candidates: Tensor,
     anchor_order: Tensor,
-    candidate_order: Tensor,
     max_k: Optional[int] = None,
+    *,
     verbose: bool = True,
 ) -> Tensor:
     # one global matrix, indices below N_A came from the anchor

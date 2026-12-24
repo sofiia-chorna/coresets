@@ -14,6 +14,12 @@ computes one row's distance.
 ## Install
 
 ```bash
+pip install git+https://github.com/sofiia-chorna/coresets.git@v0.1.0
+```
+
+or, to work on the code,
+
+```bash
 git clone https://github.com/sofiia-chorna/coresets.git
 pip install -e coresets
 ```
@@ -74,7 +80,8 @@ from coresets import accrete
 coreset = accrete(X_anchor, X_candidates, anchor_order, max_k=14)
 ```
 
-Entries below `len(X_anchor)` come from the anchor.
+Entries below `len(X_anchor)` come from the anchor. Tensors on a GPU run on the
+CUDA kernels, tensors on the CPU run the Python version, which needs no compile.
 
 ## Saving results
 

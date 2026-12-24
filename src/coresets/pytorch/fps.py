@@ -5,7 +5,6 @@ from torch import Tensor
 
 
 # one fps step in place, marks the new center so it cannot be picked again
-@torch.jit.script
 def fps_update(
     X: Tensor,
     norms: Tensor,
@@ -29,7 +28,6 @@ def fps_update(
 
 
 # returns selected, epsilons, hausdorff and voronoi
-@torch.jit.script
 def fps(
     X: Tensor,
     n_to_select: int,
@@ -74,7 +72,6 @@ def fps(
 
 
 # triangle bound skips rows that cannot change cell, falls back to the full pass above full_fraction
-@torch.jit.script
 def voronoi_fps(
     X: Tensor,
     n_to_select: int,
