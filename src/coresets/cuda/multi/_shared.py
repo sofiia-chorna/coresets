@@ -312,27 +312,27 @@ def rebuild_selected_state(
             hausdorff_shard[local_ix] = -1.0
 
 
-# auto pick max_k against a memory budget, min across ranks, returns max_k and max_sel
-def resolve_max_k(
-    max_k: int | None,
+# auto pick max_level against a memory budget, min across ranks, returns max_level and max_sel
+def resolve_max_level(
+    max_level: int | None,
     n_global: int,
     dim: int,
     elem_bytes: int,
     device: torch.device,
 ) -> Tuple[int, int]:
-    if max_k is None:
+    if max_level is None:
         free_bytes, _ = torch.cuda.mem_get_info(device)
         bytes_per_sel_row = 2 * dim * elem_bytes + 5 * 4
         budget = int(free_bytes * 0.30)
 
-        max_k_mem = max(1, int(math.log2(max(1, budget // bytes_per_sel_row))))
-        max_k = min(int(math.log2(n_global)), max_k_mem)
+        max_level_mem = max(1, int(math.log2(max(1, budget // bytes_per_sel_row))))
+        max_level = min(int(math.log2(n_global)), max_level_mem)
 
-        mk_t = torch.tensor([max_k], dtype=torch.long, device=device)
+        mk_t = torch.tensor([max_level], dtype=torch.long, device=device)
         dist.all_reduce(mk_t, op=dist.ReduceOp.MIN)
-        max_k = int(mk_t.item())
+        max_level = int(mk_t.item())
 
-    return max_k, 2**max_k
+    return max_level, 2**max_level
 
 
 # assert sep above cov over the global cov, returns cov_sq, sep_val, cov_val and rel_gap
@@ -376,11 +376,11 @@ def print_header(
     name: str,
     n_global: int,
     dim: int,
-    max_k: int,
+    max_level: int,
     world_size: int,
     sizes: List[int],
 ) -> None:
-    print(f"{name}: N={n_global}, D={dim}, max_k={max_k}, world_size={world_size}")
+    print(f"{name}: N={n_global}, D={dim}, max_level={max_level}, world_size={world_size}")
     print(f"  shard sizes = {sizes}")
     print(
         f"{'k':<4} | {'size':<6} | {'in_Bk':>6} | {'from_A':>7} | {'from_C':>7} | "

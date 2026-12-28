@@ -6,6 +6,7 @@ from typing import List, Optional, Set
 import torch
 from torch import Tensor
 
+from .._checks import check_max_level
 from ._internal import (
     PhaseTimer,
     Scratch,
@@ -14,20 +15,20 @@ from ._internal import (
     check_invariant,
     print_header,
     print_level_row,
-    resolve_max_k,
+    resolve_max_level,
     select_block_forward,
     voronoi_step,
 )
 from .extension import ensure_compiled, get_ext
 
 
-# returns 2 to the max_k int64 indices into the concatenation of anchor and candidates
-# entries below n_anchor came from the anchor, max_k is derived from free memory if None
+# returns 2 to the max_level int64 indices into the concatenation of anchor and candidates
+# entries below n_anchor came from the anchor, max_level is derived from free memory if None
 def accrete(
     X_anchor: Tensor,
     X_candidates: Tensor,
     anchor_order: Tensor,
-    max_k: Optional[int] = None,
+    max_level: Optional[int] = None,
     *,
     verbose: bool = True,
     profile: bool = False,
@@ -55,12 +56,13 @@ def accrete(
     # norms stay float32 even if X is half, accumulator headroom
     norms = (X * X).sum(dim=1).to(torch.float32)
 
-    max_k, max_sel = resolve_max_k(max_k, n_total, dim, X.element_size(), X.device)
+    max_level, max_sel = resolve_max_level(max_level, n_total, dim, X.element_size(), X.device)
+    check_max_level(max_level, n_total)
 
     # nested anchor blocks, block k holds the first 2 to the k anchors
     anchor_indices = anchor_order.tolist()
     nested_blocks: List[Set[int]] = [
-        set(anchor_indices[: min(2**i, n_anchor)]) for i in range(1, max_k + 1)
+        set(anchor_indices[: min(2**i, n_anchor)]) for i in range(1, max_level + 1)
     ]
 
     # state carried forward across levels, no per level replay
@@ -106,7 +108,7 @@ def accrete(
     if verbose:
         print_header()
 
-    for k in range(1, max_k + 1):
+    for k in range(1, max_level + 1):
         target_size = 2**k
         budget = target_size - len(selected)
 

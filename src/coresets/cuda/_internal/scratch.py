@@ -55,10 +55,11 @@ class Scratch:
         )
 
 
-# pick max_k against a budget of 30 percent of free memory for the X_sel buffers
-# returns max_k and max_sel which is 2 to the max_k, raises if a pinned max_k exceeds the budget
-def resolve_max_k(
-    max_k: int | None,
+# pick max_level against a budget of 30 percent of free memory for the X_sel buffers
+# returns max_level and max_sel which is 2 to the max_level
+# raises if a pinned max_level exceeds the budget
+def resolve_max_level(
+    max_level: int | None,
     n_total: int,
     dim: int,
     elem_bytes: int,
@@ -71,20 +72,20 @@ def resolve_max_k(
     budget = int(free_bytes * 0.30)
 
     # derive from free memory and dataset size when the caller did not pin
-    if max_k is None:
-        max_k_mem = max(1, int(math.log2(max(1, budget // bytes_per_sel_row))))
-        max_k = min(int(math.log2(n_total)), max_k_mem)
+    if max_level is None:
+        max_level_mem = max(1, int(math.log2(max(1, budget // bytes_per_sel_row))))
+        max_level = min(int(math.log2(n_total)), max_level_mem)
 
     # fail loud before any gpu work when the pinned value is too big
-    max_sel = 2**max_k
+    max_sel = 2**max_level
     needed_bytes = 2 * max_sel * dim * elem_bytes + 5 * max_sel * 4
 
     if needed_bytes > budget:
-        safe_k = max(1, int(math.log2(max(1, budget // bytes_per_sel_row))))
+        safe_level = max(1, int(math.log2(max(1, budget // bytes_per_sel_row))))
         raise ValueError(
             f"Coreset buffers need {needed_bytes / 1e9:.1f} GB "
-            f"(2^max_k={max_sel}, D={dim}) but budget is {budget / 1e9:.1f} GB "
-            f"(30% of {free_bytes / 1e9:.1f} GB free). Safe max_k for this GPU: {safe_k}"
+            f"(2^max_level={max_sel}, D={dim}) but budget is {budget / 1e9:.1f} GB "
+            f"(30% of {free_bytes / 1e9:.1f} GB free). Safe max_level for this GPU: {safe_level}"
         )
 
-    return max_k, max_sel
+    return max_level, max_sel

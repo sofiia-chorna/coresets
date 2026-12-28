@@ -10,7 +10,8 @@ from torch import Tensor
 
 from ..extension import ensure_compiled, get_ext
 from ._base import MultiGPUAccrete
-from ._shared import resolve_max_k
+from ..._checks import check_max_level
+from ._shared import resolve_max_level
 from .layout import ShardLayout
 
 
@@ -28,7 +29,7 @@ class ShardedDriver(MultiGPUAccrete):
         n_anchor_global: int,
         n_global: int,
         layout: ShardLayout,
-        max_k: int,
+        max_level: int,
         max_sel: int,
         max_argmax_blocks: int,
         verbose: bool,
@@ -45,7 +46,7 @@ class ShardedDriver(MultiGPUAccrete):
             device=X_local.device,
             dim=dim,
             max_sel=max_sel,
-            max_k=max_k,
+            max_level=max_level,
             idx_A=idx_A,
             n_anchor_global=n_anchor_global,
             n_global=n_global,
@@ -559,7 +560,7 @@ def accrete_voronoi_multi_sharded(
     shard_sizes: List[int],
     idx_A: Tensor,
     *,
-    max_k: Optional[int] = None,
+    max_level: Optional[int] = None,
     n_target: Optional[int] = None,
     verbose: bool = True,
     profile: bool = False,
@@ -593,14 +594,14 @@ def accrete_voronoi_multi_sharded(
 
     norms_local = (X_local * X_local).sum(dim=1).to(torch.float32)
 
-    max_k, max_sel = resolve_max_k(max_k, N_global, dim, X_local.element_size(), device)
+    max_level, max_sel = resolve_max_level(max_level, N_global, dim, X_local.element_size(), device)
 
     # exact final size, dyadic layers then one partial final layer up to n_target
     if n_target is not None:
-        if not (2 ** (max_k - 1) < n_target <= 2 ** max_k):
+        if not (2 ** (max_level - 1) < n_target <= 2 ** max_level):
             raise ValueError(
-                f"n_target={n_target} must satisfy 2**(max_k-1) < n_target <= 2**max_k "
-                f"({2 ** (max_k - 1)} < n_target <= {2 ** max_k} for max_k={max_k})"
+                f"n_target={n_target} must satisfy 2**(max_level-1) < n_target <= 2**max_level "
+                f"({2 ** (max_level - 1)} < n_target <= {2 ** max_level} for max_level={max_level})"
             )
 
         # over asking would make the fill re pick selected rows once the pool is exhausted
@@ -608,6 +609,8 @@ def accrete_voronoi_multi_sharded(
             raise ValueError(f"n_target={n_target} exceeds the pool size N_global={N_global}")
 
         max_sel = n_target
+    else:
+        check_max_level(max_level, N_global)
 
     driver = ShardedDriver(
         X_local=X_local,
@@ -616,7 +619,7 @@ def accrete_voronoi_multi_sharded(
         n_anchor_global=N_A_global,
         n_global=N_global,
         layout=layout,
-        max_k=max_k,
+        max_level=max_level,
         max_sel=max_sel,
         max_argmax_blocks=ext.MAX_ARGMAX_BLOCKS,
         verbose=verbose,
@@ -637,7 +640,7 @@ def accrete_sharded(
     anchor_order: Tensor,
     n_anchor: int,
     *,
-    max_k: Optional[int] = None,
+    max_level: Optional[int] = None,
     n_target: Optional[int] = None,
     checkpoint_path: Optional[str] = None,
     resume_from: Optional[str] = None,
@@ -678,7 +681,7 @@ def accrete_sharded(
         N_global=N_global,
         shard_sizes=shard_sizes,
         idx_A=anchor_order,
-        max_k=max_k,
+        max_level=max_level,
         n_target=n_target,
         verbose=verbose,
         profile=profile,

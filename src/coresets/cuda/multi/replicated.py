@@ -8,7 +8,8 @@ from torch import Tensor
 
 from ..extension import ensure_compiled, get_ext
 from ._base import MultiGPUAccrete
-from ._shared import resolve_max_k
+from ..._checks import check_max_level
+from ._shared import resolve_max_level
 from .layout import ShardLayout, compute_shard_layout
 
 
@@ -24,7 +25,7 @@ class ReplicatedDriver(MultiGPUAccrete):
         n_anchor: int,
         n_global: int,
         layout: ShardLayout,
-        max_k: int,
+        max_level: int,
         max_sel: int,
         max_argmax_blocks: int,
         verbose: bool,
@@ -36,7 +37,7 @@ class ReplicatedDriver(MultiGPUAccrete):
             device=X_full.device,
             dim=X_full.shape[1],
             max_sel=max_sel,
-            max_k=max_k,
+            max_level=max_level,
             idx_A=idx_A,
             n_anchor_global=n_anchor,
             n_global=n_global,
@@ -255,7 +256,7 @@ def accrete_voronoi_multi(
     idx_A: Tensor,
     rank: int,
     world_size: int,
-    max_k: Optional[int] = None,
+    max_level: Optional[int] = None,
     verbose: bool = True,
     profile: bool = False,
     trace_path: Optional[str] = None,
@@ -288,7 +289,14 @@ def accrete_voronoi_multi(
     X_full = torch.cat([X_A, X_C], dim=0).contiguous() if n_cand > 0 else X_A.contiguous()
     norms_full = (X_full * X_full).sum(dim=1).to(torch.float32)
 
-    max_k, max_sel = resolve_max_k(max_k, n_global, dim, X_full.element_size(), X_full.device)
+    max_level, max_sel = resolve_max_level(
+        max_level,
+        n_global,
+        dim,
+        X_full.element_size(),
+        X_full.device,
+    )
+    check_max_level(max_level, n_global)
 
     driver = ReplicatedDriver(
         X_full=X_full,
@@ -297,7 +305,7 @@ def accrete_voronoi_multi(
         n_anchor=n_anchor,
         n_global=n_global,
         layout=layout,
-        max_k=max_k,
+        max_level=max_level,
         max_sel=max_sel,
         max_argmax_blocks=ext.MAX_ARGMAX_BLOCKS,
         verbose=verbose,

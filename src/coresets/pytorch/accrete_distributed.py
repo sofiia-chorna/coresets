@@ -4,6 +4,7 @@ from typing import List, Optional, Set
 import torch
 from torch import Tensor
 
+from .._checks import check_max_level
 from ._internal import DistributedFPSState, bisect_voronoi_dist, voronoi_step_dist
 
 
@@ -15,7 +16,7 @@ def accrete(
     n_anchor: int,
     rank: int,
     world_size: int,
-    max_k: Optional[int] = None,
+    max_level: Optional[int] = None,
     verbose: bool = True,
 ) -> Tensor:
     # discover the global layout from the per rank shards
@@ -25,20 +26,22 @@ def accrete(
     device = state.device
     dtype = state.dtype
 
-    if max_k is None:
-        max_k = int(math.log2(N))
+    if max_level is None:
+        max_level = int(math.log2(N))
+
+    check_max_level(max_level, N)
 
     target = anchor_order.tolist()
     nested_blocks: List[Set[int]] = [
         set(target[: min(2**i, n_anchor)])
-        for i in range(1, max_k + 1)
+        for i in range(1, max_level + 1)
     ]
 
     # every rank holds the full hausdorff and voronoi
     hausdorff = torch.full((N,), float("inf"), dtype=dtype, device=device)
     voronoi = torch.zeros(N, dtype=torch.long, device=device)
 
-    max_sel = 2**max_k
+    max_sel = 2**max_level
     X_sel = torch.empty((max_sel, D), dtype=dtype, device=device)
     norms_sel = torch.empty(max_sel, dtype=dtype, device=device)
 
@@ -70,7 +73,7 @@ def accrete(
         )
         print("-" * 79)
 
-    for k in range(1, max_k + 1):
+    for k in range(1, max_level + 1):
         target_size = 2**k
         budget = target_size - len(selected)
 

@@ -8,7 +8,7 @@ from .diag import (
     print_level_row,
 )
 from .reconstruct import reconstruct_hausdorff, reconstruct_hausdorff_with_voronoi
-from .scratch import Scratch, resolve_max_k
+from .scratch import Scratch, resolve_max_level
 from .voronoi_step import voronoi_step
 
 __all__ = [
@@ -22,6 +22,6 @@ __all__ = [
     "reconstruct_hausdorff",
     "reconstruct_hausdorff_with_voronoi",
     "Scratch",
-    "resolve_max_k",
+    "resolve_max_level",
     "voronoi_step",
 ]

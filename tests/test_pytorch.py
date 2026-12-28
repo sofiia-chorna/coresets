@@ -1,3 +1,4 @@
+import pytest
 import torch
 
 from coresets import accrete
@@ -44,7 +45,7 @@ def test_accrete_without_candidates_keeps_an_fps_anchor():
     anchor_order = fps(X, 256)[0]
     no_candidates = X[:0]
 
-    coreset = accrete(X, no_candidates, anchor_order, max_k=8, verbose=False)
+    coreset = accrete(X, no_candidates, anchor_order, max_level=8, verbose=False)
 
     for k in range(1, 9):
         assert set(coreset[: 2**k].tolist()) == set(anchor_order[: 2**k].tolist())
@@ -60,7 +61,7 @@ def test_accrete_levels_are_nested_and_keep_the_guarantee():
         X_anchor,
         X_candidates,
         anchor_order,
-        max_k=8,
+        max_level=8,
         verbose=False,
     ).tolist()
 
@@ -72,3 +73,14 @@ def test_accrete_levels_are_nested_and_keep_the_guarantee():
     for k in range(1, 9):
         separation, coverage = separation_and_coverage(pool, coreset[: 2**k])
         assert separation >= coverage * (1 - 1e-9)
+
+
+def test_max_level_sets_the_number_of_points():
+    X = make_points(100)
+    anchor_order = fps(X, 100)[0]
+
+    coreset = accrete(X, X[:0], anchor_order, max_level=5, verbose=False)
+    assert len(coreset) == 2**5
+
+    with pytest.raises(ValueError, match="needs 128 points"):
+        accrete(X, X[:0], anchor_order, max_level=7, verbose=False)

@@ -9,12 +9,13 @@ from ._internal import voronoi_step
 from .extension import ensure_compiled, get_ext
 
 
-# returns int64 indices into X in selection order, seed is the first picks and defaults to row 0
+# returns int64 indices into X in selection order
+# selected_idx holds the first picks and defaults to row 0
 def fps(
     X: Tensor,
     n_to_select: int,
     *,
-    seed: Optional[Tensor] = None,
+    selected_idx: Optional[Tensor] = None,
 ) -> Tensor:
     ensure_compiled()
     ext = get_ext()
@@ -54,19 +55,23 @@ def fps(
 
     selected = torch.empty(n_to_select, dtype=torch.long, device=device)
 
-    if seed is not None:
-        if seed.dim() != 1:
-            raise ValueError(f"seed must be 1-D int64, got shape {tuple(seed.shape)}")
+    if selected_idx is not None:
+        if selected_idx.dim() != 1:
+            raise ValueError(
+                f"selected_idx must be 1-D int64, got shape {tuple(selected_idx.shape)}"
+            )
 
-        seed_g = seed.to(device=device, dtype=torch.long)
-        n_seed = int(seed_g.numel())
+        first_picks = selected_idx.to(device=device, dtype=torch.long)
+        n_pre = int(first_picks.numel())
 
-        if n_seed == 0 or n_seed > n_to_select:
-            raise ValueError(f"seed length {n_seed} must be in [1, n_to_select={n_to_select}]")
+        if n_pre == 0 or n_pre > n_to_select:
+            raise ValueError(
+                f"selected_idx length {n_pre} must be in [1, n_to_select={n_to_select}]"
+            )
 
-        # commit each seed pick in order, this fixes the orientation of the fps hierarchy
-        for i in range(n_seed):
-            new_idx = int(seed_g[i].item())
+        # commit each given pick in order, this fixes the orientation of the fps hierarchy
+        for i in range(n_pre):
+            new_idx = int(first_picks[i].item())
             selected[i] = new_idx
 
             voronoi_step(
@@ -82,7 +87,7 @@ def fps(
                 i,
             )
 
-        start = n_seed
+        start = n_pre
     else:
         selected[0] = 0
 

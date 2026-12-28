@@ -9,7 +9,7 @@ from coresets import accrete, accrete_sharded, compute_shard_layout, fps, warmup
 N_ANCHOR = 50_000
 N_CANDIDATES = 200_000
 DIM = 64
-MAX_K = 14
+MAX_LEVEL = 14
 
 
 def make_data():
@@ -27,7 +27,7 @@ def report(coreset):
     # the first 2 ** k entries are the level k coreset, entries below N_ANCHOR come from the anchor
     print("level    size    from anchor")
 
-    for k in range(1, MAX_K + 1):
+    for k in range(1, MAX_LEVEL + 1):
         level = coreset[: 2**k]
         from_anchor = int((level < N_ANCHOR).sum())
         print(f"{k:5d} {level.numel():7d} {from_anchor:14d}")
@@ -40,7 +40,7 @@ def run_single():
     anchor_order = anchor_ordering(X_anchor)
 
     warmup_fast_fps()
-    coreset = accrete(X_anchor, X_candidates, anchor_order, max_k=MAX_K)
+    coreset = accrete(X_anchor, X_candidates, anchor_order, max_level=MAX_LEVEL)
 
     report(coreset)
 
@@ -63,7 +63,7 @@ def run_sharded():
         X_local,
         anchor_order=anchor_order,
         n_anchor=N_ANCHOR,
-        max_k=MAX_K,
+        max_level=MAX_LEVEL,
         verbose=(rank == 0),
     )
 

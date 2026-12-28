@@ -53,7 +53,7 @@ class MultiGPUAccrete(ABC):
         device: torch.device,
         dim: int,
         max_sel: int,
-        max_k: int,
+        max_level: int,
         idx_A: Tensor,
         n_anchor_global: int,
         n_global: int,
@@ -68,7 +68,7 @@ class MultiGPUAccrete(ABC):
         self.layout = layout
         self.device = device
         self.dim = dim
-        self.max_k = max_k
+        self.max_level = max_level
 
         # final coreset size, below the power of two when an exact n_target is requested
         self.max_sel = max_sel
@@ -96,7 +96,7 @@ class MultiGPUAccrete(ABC):
 
         self.anchor_indices: List[int] = idx_A.tolist()
         self.nested_blocks: List[Set[int]] = [
-            set(self.anchor_indices[: min(2**i, n_anchor_global)]) for i in range(1, max_k + 1)
+            set(self.anchor_indices[: min(2**i, n_anchor_global)]) for i in range(1, max_level + 1)
         ]
 
         self.selected: List[int] = []
@@ -181,7 +181,7 @@ class MultiGPUAccrete(ABC):
                 self.DRIVER_NAME,
                 self.n_global,
                 self.dim,
-                self.max_k,
+                self.max_level,
                 self.layout.world_size,
                 self.layout.sizes,
             )
@@ -198,7 +198,7 @@ class MultiGPUAccrete(ABC):
             self._seed(first)
             start_k = 1
 
-        for k in range(start_k, self.max_k + 1):
+        for k in range(start_k, self.max_level + 1):
             self._do_layer(k)
 
         if self.profile and self.layout.rank == 0:
@@ -220,10 +220,10 @@ class MultiGPUAccrete(ABC):
 
         k0 = int(toks[0])
 
-        if k0 > self.max_k:
+        if k0 > self.max_level:
             raise ValueError(
-                f"resume checkpoint is at layer k0={k0} but max_k={self.max_k}; "
-                "the checkpoint already exceeds the requested target. Increase max_k to extend."
+                f"resume checkpoint is at layer k0={k0} but max_level={self.max_level}; "
+                "the checkpoint already exceeds the requested target. Increase max_level to extend."
             )
 
         # two tokens mean a mid layer rolling checkpoint
@@ -294,7 +294,7 @@ class MultiGPUAccrete(ABC):
         if self.verbose and self.layout.rank == 0:
             print(f"  [resume] restored {len(self.selected):,} centers "
                   f"({'mid-layer ' if len(toks) >= 2 else ''}k={k0}, sep={sep_prev:.6g}); "
-                  f"continuing from layer {start_k} to {self.max_k}", flush=True)
+                  f"continuing from layer {start_k} to {self.max_level}", flush=True)
 
         return start_k
 

@@ -72,12 +72,16 @@ def main() -> int:
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
 
+    # the old package calls this argument max_k
+    level_name = "max_level" if args.pkg == "new" else "max_k"
+    level_option = {level_name: args.max_k}
+
     t0 = time.perf_counter()
     sel = accrete_sharded(
         X_local,
         anchor_order,
         args.n_anchor,
-        max_k=args.max_k,
+        **level_option,
         verbose=False,
     )
     torch.cuda.synchronize()

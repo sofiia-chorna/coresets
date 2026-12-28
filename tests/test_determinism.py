@@ -32,7 +32,7 @@ def make_synthetic(N: int, D: int, seed: int = 42):
 def run_single(args):
     device = torch.device("cuda")
     N, D, K = args.N, args.D, args.K
-    max_k = int(np.log2(K))
+    max_level = int(np.log2(K))
 
     X = make_synthetic(N, D).to(device)
 
@@ -49,7 +49,7 @@ def run_single(args):
         X_A,
         X_C,
         idx_A,
-        max_k=max_k,
+        max_level=max_level,
         verbose=False,
         trace_path=args.trace,
     )
@@ -74,7 +74,7 @@ def run_multi(args):
 
     device = torch.device("cuda")
     N, D, K = args.N, args.D, args.K
-    max_k = int(np.log2(K))
+    max_level = int(np.log2(K))
 
     X = make_synthetic(N, D).to(device)
     idx_A = torch.arange(N // 2, dtype=torch.long, device=device)
@@ -90,7 +90,7 @@ def run_multi(args):
         idx_A,
         rank=rank,
         world_size=world_size,
-        max_k=max_k,
+        max_level=max_level,
         verbose=False,
         trace_path=args.trace,
     )
@@ -133,7 +133,7 @@ def run_sharded(args):
 
     device = torch.device("cuda")
     N, D, K = args.N, args.D, args.K
-    max_k = int(np.log2(K))
+    max_level = int(np.log2(K))
 
     # every rank builds the full synthetic x and keeps only its shard slice
     # so the local bytes match the slice the reference run sees
@@ -156,7 +156,7 @@ def run_sharded(args):
         N_global=N,
         shard_sizes=sizes,
         idx_A=idx_A,
-        max_k=max_k,
+        max_level=max_level,
         verbose=False,
         trace_path=args.trace,
     )

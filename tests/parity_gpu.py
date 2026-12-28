@@ -60,8 +60,12 @@ def main() -> int:
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
 
+    # the old package calls this argument max_k
+    level_name = "max_level" if args.pkg == "new" else "max_k"
+    level_option = {level_name: args.max_k}
+
     t0 = time.perf_counter()
-    sel = accrete(X_anchor, X_cand, anchor_order, max_k=args.max_k, verbose=False)
+    sel = accrete(X_anchor, X_cand, anchor_order, **level_option, verbose=False)
     torch.cuda.synchronize()
     elapsed = time.perf_counter() - t0
     peak_mem_gb = torch.cuda.max_memory_allocated() / 1e9

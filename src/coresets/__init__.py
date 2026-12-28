@@ -10,11 +10,11 @@ from .pytorch.fps import fps
 
 
 # tensors on a gpu use the cuda kernels, tensors on the cpu use plain pytorch
-def accrete(X_anchor, X_candidates, anchor_order, max_k=None, **options):
+def accrete(X_anchor, X_candidates, anchor_order, max_level=None, **options):
     if X_anchor.is_cuda:
-        return accrete_cuda(X_anchor, X_candidates, anchor_order, max_k, **options)
+        return accrete_cuda(X_anchor, X_candidates, anchor_order, max_level, **options)
 
-    return accrete_python(X_anchor, X_candidates, anchor_order, max_k, **options)
+    return accrete_python(X_anchor, X_candidates, anchor_order, max_level, **options)
 
 
 __all__ = [

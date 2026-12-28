@@ -22,7 +22,7 @@ def fps_sharded(
     X_local: Tensor,
     n_to_select: int,
     *,
-    seed: Optional[int] = None,
+    first_idx: Optional[int] = None,
     checkpoint_path: Optional[str] = None,
     checkpoint_every: int = 0,
     resume_from: Optional[str] = None,
@@ -360,10 +360,10 @@ def fps_sharded(
 
         start_i = K_prev
     else:
-        first = 0 if seed is None else int(seed)
+        first = 0 if first_idx is None else int(first_idx)
 
         if not 0 <= first < n_global:
-            raise ValueError(f"seed={first} must be in [0, N_global={n_global})")
+            raise ValueError(f"first_idx={first} must be in [0, N_global={n_global})")
 
         selected[0] = first
         owner = layout.owner_of(first)
@@ -376,7 +376,7 @@ def fps_sharded(
                 f"world_size={world_size}  host={socket.gethostname()}"
             )
             print(f"  shard sizes = {sizes}")
-            print(f"  seed = global row {first} (owner rank {owner})")
+            print(f"  first pick = global row {first} (owner rank {owner})")
 
         start_i = 1
 

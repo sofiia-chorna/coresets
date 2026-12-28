@@ -14,7 +14,7 @@ computes one row's distance.
 ## Install
 
 ```bash
-pip install git+https://github.com/sofiia-chorna/coresets.git@v0.1.0
+pip install git+https://github.com/sofiia-chorna/coresets.git@v0.2.0
 ```
 
 or, to work on the code,
@@ -72,12 +72,13 @@ smaller `m`. `epsilons[i]` is the squared radius of the first `i` picks.
 `accrete` takes an anchor set with its FPS ordering and a pool of new
 candidates. It returns one ordering over both where the first `2 ** k` entries
 form a valid coreset at every level and keep as much of the anchor as the new
-data allows. `accrete_sharded` is the many GPU version.
+data allows. `max_level` is the last level, so `max_level=14` returns `2 ** 14`
+entries. `accrete_sharded` is the many GPU version.
 
 ```python
 from coresets import accrete
 
-coreset = accrete(X_anchor, X_candidates, anchor_order, max_k=14)
+coreset = accrete(X_anchor, X_candidates, anchor_order, max_level=14)
 ```
 
 Entries below `len(X_anchor)` come from the anchor. Tensors on a GPU run on the

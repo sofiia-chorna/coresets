@@ -4,6 +4,7 @@ from typing import List, Optional, Set
 import torch
 from torch import Tensor
 
+from .._checks import check_max_level
 from ._internal import bisect_voronoi, voronoi_step
 
 
@@ -12,7 +13,7 @@ def accrete(
     X_anchor: Tensor,
     X_candidates: Tensor,
     anchor_order: Tensor,
-    max_k: Optional[int] = None,
+    max_level: Optional[int] = None,
     *,
     verbose: bool = True,
 ) -> Tensor:
@@ -24,14 +25,16 @@ def accrete(
     X = torch.cat([X_anchor, X_candidates], dim=0)
     norms = (X * X).sum(dim=1)
 
-    if max_k is None:
-        max_k = int(math.log2(N))
+    if max_level is None:
+        max_level = int(math.log2(N))
+
+    check_max_level(max_level, N)
 
     # nested anchor blocks, level k targets the first 2 to the k anchors
     target = anchor_order.tolist()
     nested_blocks: List[Set[int]] = [
         set(target[: min(2**i, N_A)])
-        for i in range(1, max_k + 1)
+        for i in range(1, max_level + 1)
     ]
 
     # state carried forward across levels
@@ -40,7 +43,7 @@ def accrete(
     d = torch.empty(N, dtype=X.dtype, device=X.device)
 
     # table of selected rows reused by the triangle bound
-    max_sel = 2**max_k
+    max_sel = 2**max_level
     X_sel = torch.empty((max_sel, D), dtype=X.dtype, device=X.device)
     norms_sel = torch.empty(max_sel, dtype=X.dtype, device=X.device)
 
@@ -74,7 +77,7 @@ def accrete(
         )
         print("-" * 79)
 
-    for k in range(1, max_k + 1):
+    for k in range(1, max_level + 1):
         target_size = 2**k
         budget = target_size - len(selected)
 

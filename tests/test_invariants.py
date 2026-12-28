@@ -34,12 +34,12 @@ def run(
     idx_A = torch.tensor([0], dtype=torch.long, device="cuda")
     X_A = X[:1]
     X_C = X[1:]
-    max_k = int(np.log2(K))
+    max_level = int(np.log2(K))
 
     warmup_fast_fps()
-    result = accrete(X_A, X_C, idx_A, max_k=max_k, verbose=False)
+    result = accrete(X_A, X_C, idx_A, max_level=max_level, verbose=False)
     sel = result.cpu().numpy()
-    assert len(sel) == 2**max_k, f"expected {2**max_k}, got {len(sel)}"
+    assert len(sel) == 2**max_level, f"expected {2**max_level}, got {len(sel)}"
 
     X_cpu = torch.from_numpy(X_np)
     prev_d = float("inf")
@@ -49,7 +49,7 @@ def run(
 
     fails = 0
 
-    for k in range(1, max_k + 1):
+    for k in range(1, max_level + 1):
         layer_size = 2**k
         S = X_cpu[sel[:layer_size]]
 
@@ -86,7 +86,7 @@ def run(
         print(f"\n{fails} invariant violation(s).")
         return 1
 
-    print(f"\nAll {max_k} layers satisfy coverage & separation invariants.")
+    print(f"\nAll {max_level} layers satisfy coverage & separation invariants.")
     return 0
 
 
